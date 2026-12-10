@@ -1,0 +1,33 @@
+ISLAND SURVIVOR 0.01v — LOCAL LINUX INSTALL
+===========================================
+
+1. Unzip this folder anywhere, e.g.:
+
+       unzip IslandSurvivor.zip -d ~/Games
+
+   You should end up with ~/Games/IslandSurvivor/island-survivor.html
+
+2. Play (no install, works offline):
+
+       cd ~/Games/IslandSurvivor
+       ./play.sh
+
+   or just double-click island-survivor.html in your file manager.
+
+3. Development version (separate HTML/CSS/JS):
+
+       cd ~/Games/IslandSurvivor
+       ./serve.sh
+       # open http://localhost:3000
+
+Nothing is downloaded at runtime. There are no image or audio files: all art
+and sound are generated in code. The only optional install is jsdom, and only
+if you want to run the headless tests (see README.md).
+
+Files you will use most:
+
+  island-survivor.html   the game, one self-contained file
+  index.html + js/ + css/   editable source
+  js/config.js           VERSION = "0.01v" lives here
+  CHANGELOG.md           version history and bump rules
+  README.md              full instructions and troubleshooting

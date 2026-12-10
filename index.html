@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0b2b33" />
+  <title>Island Survivor — A Tropical Survival Game</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23115e73'/><circle cx='8' cy='7' r='4' fill='%23f2d9a0'/><path d='M8 11v4M8 12l-3 1M8 12l3 1' stroke='%236fbf5a' stroke-width='1.5'/></svg>" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="480" height="270" aria-label="Island Survivor game screen"></canvas>
+  <div id="vignette" class="vignette"></div>
+  <div id="damage-flash" class="damage-flash"></div>
+  <div id="fade" class="fade"></div>
+
+  <!-- ===================== IN-GAME HUD ===================== -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="status-panel glass">
+        <div class="status-head">
+          <div class="avatar" aria-hidden="true">🏝️</div>
+          <div class="status-titles">
+            <span class="status-name">Castaway</span>
+            <span class="status-sub" id="status-sub">Day 1 · Morning</span>
+          </div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-icon" title="Health">❤</span>
+          <div class="bar"><div class="bar-fill health" id="bar-health"></div><span class="bar-text" id="text-health">100</span></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-icon" title="Hunger">🍖</span>
+          <div class="bar"><div class="bar-fill hunger" id="bar-hunger"></div><span class="bar-text" id="text-hunger">100</span></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-icon" title="Stamina">⚡</span>
+          <div class="bar"><div class="bar-fill stamina" id="bar-stamina"></div><span class="bar-text" id="text-stamina">100</span></div>
+        </div>
+      </div>
+
+      <div class="day-panel glass">
+        <div class="day-orb" id="day-orb">☀️</div>
+        <div class="day-info">
+          <span class="day-label" id="day-label">DAY 1</span>
+          <span class="day-time" id="day-time">08:00</span>
+        </div>
+        <div class="clock-track"><div class="clock-fill" id="clock-fill"></div><div class="clock-sun" id="clock-sun"></div></div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn glass" id="btn-sound" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+        <button class="icon-btn glass" id="btn-bag" title="Inventory (I)" aria-label="Inventory">🎒</button>
+        <button class="icon-btn glass" id="btn-craft" title="Crafting (C)" aria-label="Crafting">🛠</button>
+        <button class="icon-btn glass" id="btn-menu" title="Pause (Esc)" aria-label="Pause">☰</button>
+      </div>
+    </div>
+
+    <div class="quest-panel glass" id="quest-panel">
+      <div class="quest-head"><span class="quest-star">✦</span><span>Survival Journal</span></div>
+      <div class="quest-body" id="quest-body">
+        <span class="quest-text" id="quest-text">Gather 5 wood</span>
+        <span class="quest-progress" id="quest-progress">0 / 5</span>
+      </div>
+    </div>
+
+    <div class="equipped-panel glass" id="equipped-panel">
+      <span class="equipped-label">EQUIPPED</span>
+      <span class="equipped-name" id="equipped-name">Bare Hands</span>
+      <span class="equipped-hint" id="equipped-hint">1·2·3 to switch</span>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="prompt glass hidden" id="prompt">
+        <span class="prompt-key">E</span>
+        <span class="prompt-text" id="prompt-text">Chop palm</span>
+      </div>
+      <div class="hotbar" id="hotbar"></div>
+      <div class="hint-row" id="hint-row">
+        <span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>E</b> interact</span><span><b>Click</b> attack</span><span><b>I</b> bag</span><span><b>C</b> craft</span>
+      </div>
+    </div>
+
+    <div class="build-banner hidden" id="build-banner">
+      <span class="build-title">BUILD MODE</span>
+      <span class="build-name" id="build-name">Campfire</span>
+      <span class="build-hint">Left-click place · Right-click cancel</span>
+    </div>
+
+    <div class="toast-stack" id="toast-stack"></div>
+    <div class="event-banner hidden" id="event-banner"><span id="event-banner-text">Night falls…</span></div>
+  </div>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="menu-screen" class="screen menu-screen">
+    <div class="menu-grain"></div>
+    <div class="menu-inner">
+      <div class="logo-wrap">
+        <div class="logo-kicker">A TROPICAL SURVIVAL STORY</div>
+        <h1 class="logo">
+          <span class="logo-island">ISLAND</span>
+          <span class="logo-survivor">SURVIVOR</span>
+        </h1>
+        <p class="tagline">Wash ashore. Gather what the island gives.<br/>Build a fire before the dark finds you.</p>
+      </div>
+
+      <div class="menu-actions">
+        <button class="btn btn-primary" id="btn-continue">
+          <span class="btn-icon">▶</span>
+          <span class="btn-copy"><b>Continue</b><small id="continue-sub">No journey saved yet</small></span>
+        </button>
+        <button class="btn btn-secondary" id="btn-play">
+          <span class="btn-icon">✹</span>
+          <span class="btn-copy"><b>New Game</b><small>Strand yourself on a fresh island</small></span>
+        </button>
+        <button class="btn btn-ghost" id="btn-settings">
+          <span class="btn-icon">⚙</span>
+          <span class="btn-copy"><b>Settings</b><small>Audio, screen shake, controls</small></span>
+        </button>
+      </div>
+
+      <div class="menu-footer">
+        <div class="menu-record" id="menu-record">🌴 Your longest stay: —</div>
+        <div class="menu-keys"><span>WASD</span> move <i>·</i> <span>E</span> interact <i>·</i> <span>I</span> inventory <i>·</i> <span>C</span> craft</div>
+      </div>
+    </div>
+    <div class="menu-version" id="menu-version-wrap" title="Island Survivor version">
+      <span class="version-pixel" aria-hidden="true"></span>
+      <span class="version-tag">BUILD</span>
+      <span class="version-value" id="menu-version">0.01v</span>
+    </div>
+    <div class="menu-credit">Sound on · Best with keyboard &amp; mouse</div>
+  </div>
+
+  <!-- ===================== INVENTORY ===================== -->
+  <div id="inventory-modal" class="modal-layer hidden">
+    <div class="modal inventory-modal">
+      <header class="modal-head">
+        <div>
+          <h2>Satchel</h2>
+          <p class="modal-sub" id="inv-sub">Everything you've scavenged from the island.</p>
+        </div>
+        <button class="close-btn" data-close="inventory" aria-label="Close inventory">✕</button>
+      </header>
+      <div class="inv-layout">
+        <div class="inv-grid-wrap">
+          <div class="inv-grid" id="inv-grid"></div>
+          <div class="inv-empty" id="inv-empty">Your satchel is empty. Walk up to a tree and press <b>E</b>.</div>
+        </div>
+        <aside class="inv-detail glass-dark" id="inv-detail">
+          <div class="detail-icon" id="detail-icon">🎒</div>
+          <h3 id="detail-name">Satchel</h3>
+          <p id="detail-desc">Select an item to inspect it.</p>
+          <div class="detail-actions" id="detail-actions"></div>
+        </aside>
+      </div>
+      <footer class="modal-foot">
+        <span class="foot-hint">Click an item to equip or use it.</span>
+        <span class="capacity" id="inv-capacity"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== CRAFTING ===================== -->
+  <div id="crafting-modal" class="modal-layer hidden">
+    <div class="modal crafting-modal">
+      <header class="modal-head">
+        <div>
+          <h2>Island Crafting</h2>
+          <p class="modal-sub">Turn driftwood and stone into the tools of survival.</p>
+        </div>
+        <button class="close-btn" data-close="crafting" aria-label="Close crafting">✕</button>
+      </header>
+      <div class="craft-tabs" id="craft-tabs"></div>
+      <div class="craft-grid" id="craft-grid"></div>
+      <footer class="modal-foot">
+        <span class="foot-hint" id="craft-footnote">Buildings are placed in the world after crafting.</span>
+        <span class="capacity">C to close</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div id="settings-modal" class="modal-layer hidden">
+    <div class="modal settings-modal">
+      <header class="modal-head">
+        <div>
+          <h2>Settings</h2>
+          <p class="modal-sub">Make the island feel like home.</p>
+        </div>
+        <button class="close-btn" data-close="settings" aria-label="Close settings">✕</button>
+      </header>
+      <div class="settings-body">
+        <div class="setting-row">
+          <label for="set-music">Music volume</label>
+          <input type="range" id="set-music" min="0" max="100" value="55" />
+          <span class="setting-value" id="val-music">55%</span>
+        </div>
+        <div class="setting-row">
+          <label for="set-sfx">Sound effects</label>
+          <input type="range" id="set-sfx" min="0" max="100" value="80" />
+          <span class="setting-value" id="val-sfx">80%</span>
+        </div>
+        <div class="setting-row">
+          <label for="set-shake">Screen shake</label>
+          <input type="checkbox" id="set-shake" class="switch" checked />
+          <span class="setting-value">Combat feedback</span>
+        </div>
+        <div class="setting-sep"></div>
+        <div class="controls-list">
+          <div><span>Move</span><b>WASD / Arrow keys</b></div>
+          <div><span>Sprint</span><b>Shift</b></div>
+          <div><span>Interact / chop / mine</span><b>E</b></div>
+          <div><span>Attack / use item</span><b>Left click</b></div>
+          <div><span>Inventory</span><b>I</b></div>
+          <div><span>Crafting</span><b>C</b></div>
+          <div><span>Equip tool</span><b>1 · 2 · 3</b></div>
+          <div><span>Eat / heal</span><b>4 · 5</b></div>
+          <div><span>Build mode</span><b>Click to place, Esc to cancel</b></div>
+          <div><span>Pause</span><b>Esc</b></div>
+        </div>
+        <div class="setting-sep"></div>
+        <div class="danger-row">
+          <div>
+            <b>Erase saved journey</b>
+            <p>Deletes your island save and survival record from this browser.</p>
+          </div>
+          <button class="btn btn-danger btn-small" id="btn-wipe">Erase save</button>
+        </div>
+      </div>
+      <footer class="modal-foot">
+        <span class="foot-hint">Settings save automatically.</span>
+        <span class="settings-foot-right">
+          <span class="version-chip"><span class="version-dot" aria-hidden="true"></span><span id="settings-version">0.01v</span></span>
+          <button class="btn btn-secondary btn-small" data-close="settings">Done</button>
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <div id="pause-modal" class="modal-layer hidden">
+    <div class="modal pause-modal">
+      <header class="modal-head">
+        <div>
+          <h2>Castaway's Rest</h2>
+          <p class="modal-sub">The island waits for no one.</p>
+        </div>
+      </header>
+      <div class="pause-actions">
+        <button class="btn btn-primary" id="btn-resume"><span class="btn-icon">▶</span><span class="btn-copy"><b>Resume</b><small>Back to the beach</small></span></button>
+        <button class="btn btn-secondary" id="btn-save"><span class="btn-icon">💾</span><span class="btn-copy"><b>Save Journey</b><small>Write your progress to this browser</small></span></button>
+        <button class="btn btn-ghost" id="btn-pause-settings"><span class="btn-icon">⚙</span><span class="btn-copy"><b>Settings</b><small>Audio and controls</small></span></button>
+        <button class="btn btn-ghost" id="btn-quit"><span class="btn-icon">⌂</span><span class="btn-copy"><b>Quit to Menu</b><small>Your last autosave is kept</small></span></button>
+      </div>
+      <footer class="modal-foot">
+        <span class="foot-hint">Autosaves every 15 seconds.</span>
+        <span class="pause-meta">
+          <span class="version-chip"><span class="version-dot" aria-hidden="true"></span><span id="pause-version">0.01v</span></span>
+          <span class="capacity" id="pause-day">Day 1</span>
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== DEATH ===================== -->
+  <div id="death-screen" class="screen death-screen hidden">
+    <div class="death-card">
+      <div class="death-kicker">THE TIDE CLAIMS YOU</div>
+      <h2>You didn't make it</h2>
+      <p id="death-cause">The island is unforgiving.</p>
+      <div class="death-stats">
+        <div><span>Days survived</span><b id="death-days">1</b></div>
+        <div><span>Wood gathered</span><b id="death-wood">0</b></div>
+        <div><span>Creatures slain</span><b id="death-kills">0</b></div>
+        <div><span>Structures built</span><b id="death-built">0</b></div>
+      </div>
+      <p class="death-warning">You'll lose a quarter of the resources in your satchel.</p>
+      <button class="btn btn-primary" id="btn-respawn"><span class="btn-icon">✹</span><span class="btn-copy"><b>Wash Ashore Again</b><small>Respawn at your shelter</small></span></button>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRM ===================== -->
+  <div id="confirm-modal" class="modal-layer hidden confirm-layer">
+    <div class="modal confirm-modal">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-message">This cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost btn-small" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-primary btn-small" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOUCH CONTROLS ===================== -->
+  <div id="touch-controls" class="touch-controls hidden">
+    <div class="touch-stick" id="touch-stick"><div class="stick-knob" id="stick-knob"></div></div>
+    <div class="touch-buttons">
+      <button id="touch-interact" class="touch-btn" aria-label="Interact">E</button>
+      <button id="touch-attack" class="touch-btn attack" aria-label="Attack">⚔</button>
+      <button id="touch-bag" class="touch-btn small" aria-label="Inventory">🎒</button>
+      <button id="touch-craft" class="touch-btn small" aria-label="Craft">🛠</button>
+    </div>
+  </div>
+</div>
+
+<div id="fatal" class="fatal hidden" role="alert">
+  <div class="fatal-card">
+    <div class="fatal-kicker">ISLAND SURVIVOR</div>
+    <h2>Something went wrong</h2>
+    <p id="fatal-msg">The game could not start.</p>
+    <pre id="fatal-detail"></pre>
+    <div class="fatal-actions">
+      <button type="button" class="btn btn-primary btn-small" id="fatal-reload">Reload game</button>
+      <button type="button" class="btn btn-ghost btn-small" id="fatal-wipe">Clear save &amp; reload</button>
+      <a class="btn btn-ghost btn-small" href="island-survivor.html">Open standalone build</a>
+    </div>
+    <p class="fatal-hint">If you opened <b>index.html</b> directly from your disk, browsers block ES modules — use <b>island-survivor.html</b> (single file) or serve the folder with <code>bun server.js</code>.</p>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<script>
+  // Fallback: browsers block ES modules on file:// and a broken module load
+  // leaves the static menu inert. If the game has not booted shortly after
+  // load, start the pre-bundled classic-script build instead.
+  (function () {
+    function bootFallback() {
+      if (window.__islandGame || window.__islandBooted) return;
+      var s = document.createElement("script");
+      s.src = "js/game.bundle.js";
+      s.onload = function () {
+        if (window.__islandGame) return;
+        var box = document.getElementById("fatal");
+        if (box) {
+          document.getElementById("fatal-msg").textContent =
+            "The fallback build loaded but did not start the game.";
+          box.classList.remove("hidden");
+        }
+      };
+      s.onerror = function () {
+        var box = document.getElementById("fatal");
+        if (box) box.classList.remove("hidden");
+      };
+      document.body.appendChild(s);
+    }
+
+    if (window.__islandGame) return;
+    window.setTimeout(function () {
+      if (window.__islandGame) return;
+      if (location.protocol === "file:") {
+        // Modules are guaranteed to be blocked here, so go straight to the bundle.
+        bootFallback();
+      } else {
+        bootFallback();
+      }
+    }, 900);
+
+    document.getElementById("fatal-reload").addEventListener("click", function () {
+      location.reload();
+    });
+    document.getElementById("fatal-wipe").addEventListener("click", function () {
+      try {
+        localStorage.removeItem("island-survivor.save.v1");
+        localStorage.removeItem("island-survivor.meta.v1");
+      } catch (e) {}
+      location.reload();
+    });
+  })();
+</script>
+</body>
+</html>

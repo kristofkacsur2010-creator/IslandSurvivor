@@ -1,0 +1,16 @@
+{
+  "name": "island-survivor",
+  "version": "0.1.0",
+  "gameVersion": "0.01v",
+  "private": true,
+  "description": "A 2D top-down tropical island survival game built with vanilla JS and HTML5 Canvas. Runs offline with no runtime dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 3000",
+    "dev": "python3 -m http.server 3000",
+    "play": "sh play.sh",
+    "build": "bun build js/main.js --format=iife --outfile js/game.bundle.js --minify-whitespace && node tools/make-standalone.cjs",
+    "check": "node --check js/main.js && node --check js/game.js && node --check js/world.js && node --check js/render.js && node --check js/entities.js && node --check js/ui.js && node --check js/audio.js && node --check js/config.js && node --check js/utils.js && node --check js/icons.js && node --check js/sprites.js && node --check js/game.bundle.js",
+    "test": "node tests/menu.test.cjs && node tests/file-protocol.test.cjs && node tests/release.test.cjs"
+  }
+}
